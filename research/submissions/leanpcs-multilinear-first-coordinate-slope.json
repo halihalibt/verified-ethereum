@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Multilinear evaluation is affine in its lowest-bit coordinate, with explicit slope table and exact coordinate-independence criterion",
+  "claim": "Core-only Lean 4.36 formalization (imports []) over an arbitrary commutative characteristic-two ring, transcribing foldPairs and multilinearEval from leanVM Multilinear.lean (first coordinate the lowest bit, adjacent entries folded). For a value table of length 2^(n+1), define the slope table as the entrywise sum of its even and odd halves. Main theorem MultilinearSlope.multilinear_first_coordinate_slope proves: (1) evaluation at a point whose first coordinate is r equals the even half's evaluation at the remaining coordinates plus r times the slope table's evaluation there, so evaluation is affine in the lowest-bit coordinate with slope independent of that coordinate; (2) for any two first-coordinate values r and s, the sum (characteristic-two difference) of the two evaluations equals (r+s) times the slope evaluation; (3) in particular the evaluations at first coordinate 1 and 0 differ by exactly the slope evaluation; (4) the slope table is the zero table if and only if the even and odd halves agree entrywise; (5) in that case evaluation is independent of the lowest-bit coordinate for every value of it.",
+  "novelty": "The obstacle is aligning three recursions at once: foldPairs pairs adjacent entries, the even/odd split extracts the two halves, and evaluation then recurses on the remaining coordinates. Extracting an explicit slope table requires additivity and scalar homogeneity of evaluation in the table argument, proved by induction through foldPairs, plus the characteristic-two cancellation (1+r)E + rO = E + r(E+O) that makes the slope table the sum of the halves rather than a signed difference. The vanishing criterion is an exact entrywise characterization, not only a sufficient condition.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-verifier-multilinear-soundness.json",
+      "relationship": "Credited: eqKernel table specification, multilinearEval equivalence, linearity and interpolation. Linearity in the table is used here as a step, but the explicit lowest-bit slope table, finite-difference factorization and exact independence criterion are not stated there."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanpcs-mobius-coefficient-transform.json",
+      "relationship": "Credited: Boolean Mobius transform between value table and monomial coefficients in characteristic two, with hypercube coefficient recovery. That is a change of representation; the present result is the affine dependence on one coordinate and when it vanishes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/660",
+      "relationship": "Open: exact affine regridding and reconstruction for multilinear evaluation under coordinate substitution. Coordinate transport, not the slope table of the lowest-bit coordinate or its vanishing criterion."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/ve-leanpcs-ood-multilinear-consistency.json",
+      "relationship": "Credited milestone: eqKernel and multilinear evaluation consistency, selector interpolation and hypercube uniqueness. No slope or coordinate-independence characterization."
+    }
+  ],
+  "research_direction": "leanPCS multilinear evaluation: affine structure in the lowest-bit coordinate and exact independence criteria.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for multilinear slope, derivative, finite-difference and coordinate-independence work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e679/formal/Statement/Verifier/Multilinear.lean",
+        "title": "leanVM multilinear evaluation definitions",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Defines foldPairs and multilinearEval transcribed here, with the field replaced by an arbitrary commutative characteristic-two ring; the slope statements are proved here against those definitions.",
+        "priority_evidence": "Upstream leanVM commit b813e679, the pinned revision for this track."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-verifier-multilinear-soundness.json",
+        "title": "Credited multilinear soundness",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Closest credited multilinear evaluation work; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Credited record on the research branch before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanpcs-multilinear-first-coordinate-slope.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of MultilinearSlope.multilinear_first_coordinate_slope; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the lowest-bit slope structure of foldPairs evaluation, designed the slope-table and independence statements, proved them in core-only Lean 4.36.0 over an abstract characteristic-two ring, and screened credited and open prior art; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "Only the lowest-bit coordinate is treated, which is the coordinate foldPairs folds first; other coordinates follow by the same argument after reordering but are not formalized here. The ring is abstract characteristic-two, so no concrete GF(2^128) wire encoding is modelled."
+}
