@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Witness elision forgets exactly 256^n proofs: fiber census and sharp tag budget for EIP-8504 proof frames",
+  "claim": "Core-only Lean 4.36 formalization (imports []) of the EIP-8504/EIP-8288 proof-frame elision map, which keeps (claim, proof.size) and forgets the proof byte string. Main theorem ElisionFiber.elision_fiber_laws proves four clauses for proofs of n bytes over the 256-letter byte alphabet: (1) the elision fiber over a fixed (claim, n) is exactly the length-n byte strings, enumerated without repetition, and there are exactly 256^n of them; (2) elision alone has no decoder, since at every positive length two distinct proofs share claim and size; (3) any tag separating all length-n proofs takes at least 256^n distinct values on them; (4) a byte-string tag of length t separating length-n proofs forces n <= t, so the elided proof bytes cannot be compressed into a shorter tag. The identity tag attains the bound, so the budget is sharp.",
+  "novelty": "The obstacle is quantitative, not invariance: counting the fiber requires a repetition-free enumeration of all length-n byte strings (flatMap over the byte alphabet with disjoint head-byte blocks), and the tag budget is a pigeonhole argument in core Lean with no Fintype cardinality tools, converting injectivity on the fiber into a lower bound on the tag space and then into a byte-length bound via strict monotonicity of 256^t. Prior elision work proves that substitution at equal length is invisible to the signer; it does not count the fiber or bound what a separating tag must cost.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/218",
+      "relationship": "Open: elision invariance and claim coverage for EIP-8504 proof frames; the signature-hash preimage of an uncommitted frame is (claim, proof length). Proves invisibility of equal-length substitution, not the fiber cardinality 256^n or any tag budget."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/379",
+      "relationship": "Open milestone: frame signature hash ignores uncommitted proofs while the transaction hash binds them. Commitment/invariance statement; no fiber census and no separating-tag lower bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/eip8504-witness-order.json",
+      "relationship": "Credited: exact witness pairing after merging already-normalized dependency lists. Witness order/count in the dependency table, not proof-frame elision fibers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/eip8504-zero-hash-forward-compat.json",
+      "relationship": "Credited: mode-4 triple codec, deduplicate_and_sort invariants and zero-hash forward compatibility. No elision fiber counting or tag compression bound."
+    }
+  ],
+  "research_direction": "EIP-8504/EIP-8288 witness-elision bridge: exact information loss of proof-frame elision and sharp tag budgets.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for witness elision, proof-frame commitment and fiber/tag counting work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/218",
+        "title": "EIP-8504 proof frames forward-compatible with EIP-8288 aggregation",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "States the elided form (claim, proof length) for uncommitted proof frames that this formalization models; the fiber census and tag budget are proved here. Not a proof dependency.",
+        "priority_evidence": "Open pull request on the verified-ethereum repository before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/eip8504-witness-order.json",
+        "title": "Credited EIP-8504 witness pairing",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Closest credited EIP-8504 witness work; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Credited record on the research branch before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8504-witness-elision-fiber-budget.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of ElisionFiber.elision_fiber_laws; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the elision fiber census and tag-budget formulation, designed the repetition-free byte-string enumeration and pigeonhole argument, proved them in core-only Lean 4.36.0, and screened credited and open prior art; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "The claim component is abstract and the proof is modelled as a byte string over Fin 256; no concrete frame serialization, signature hash, or aggregation verifier is modelled. The tag budget counts distinct tag values on the fiber; it does not address tags that use interaction or additional public data beyond the elided form."
+}
