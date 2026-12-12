@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Hamming sphere-packing bound for binary codes with minimum distance at least 3, with sharp repetition code",
+  "claim": "For binary words as lists of bits with Hamming distance counting differing positions: any code (a duplicate-free list of length-n words) whose distinct codewords are at distance at least 3 satisfies |code| * (n + 1) <= 2^n. The proof shows each radius-1 ball has exactly n+1 words (the center and its single-bit flips, all distinct), balls around distinct codewords are disjoint by the triangle inequality, and the expanded list of ball words is duplicate-free inside the 2^n words of length n. Sharpness: the length-3 repetition code {000, 111} has distance 3 and attains 2 * 4 = 8 = 2^3.",
+  "novelty": "The sphere-packing (Hamming) bound is the counting core behind unique-decoding radius arguments for the codes underlying WHIR/LeanPCS proximity tests. The credited corpus contains Reed-Solomon distance and unique-decoding results for specific codes but no general binary sphere-packing bound; this proves the exact bound for arbitrary binary codes with minimum distance at least 3, plus sharpness, from scratch over bit lists.",
+  "prior_art": [
+    {
+      "reference": "https://en.wikipedia.org/wiki/Hamming_bound",
+      "relationship": "Classical Hamming (sphere-packing) bound. Background only; no Lean formalization and no proof dependency."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/473",
+      "relationship": "Open: Reed-Solomon MDS distance. Specific algebraic code distance, not a general binary sphere-packing count."
+    }
+  ],
+  "research_direction": "Coding-theoretic bounds behind unique-decoding radius arguments for proximity tests.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for sphere-packing, Hamming bound and unique-decoding work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://en.wikipedia.org/wiki/Hamming_bound",
+        "title": "Hamming bound",
+        "authors": [
+          "Wikipedia contributors"
+        ],
+        "relationship": "Classical background; not a proof dependency.",
+        "priority_evidence": "Classical coding theory, long predating this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanpcs-hamming-sphere-packing-bound.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of SpherePacking.sphere_packing_laws; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formal statement and complete Lean proof of the Hamming sphere-packing bound and its sharpness for binary codes; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "Binary codes only, minimum distance at least 3 (radius-1 packing); no q-ary generalization, list-decoding, or Reed-Solomon/WHIR integration is claimed. Codewords are bit lists of a fixed length n."
+}
