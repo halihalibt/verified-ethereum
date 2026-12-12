@@ -1,0 +1,50 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Taylor shift (Hasse coefficients) of a polynomial in characteristic two: synthetic division, expansion identity, root factorization",
+  "claim": "For coefficient lists in increasing degree order over a commutative characteristic-two ring, evaluated constant-coefficient first: (1) synthetic division gives an explicit quotient list qOf r f with eval f y = (y + r) * eval (qOf r f) y + eval f r for all y; (2) the explicit Taylor coefficient list taylor r f satisfies eval (taylor r f) x = eval f (r + x) for all x, has the same length as f, and its constant coefficient is eval f r; (3) at a root eval f r = 0 the factorization eval f y = (y + r) * eval (qOf r f) y holds exactly; (4) shifting by zero returns the original coefficient list, taylor 0 f = f.",
+  "novelty": "Shifting the evaluation point f(r + x) is the operation behind out-of-domain evaluation at a shifted point in the LeanPCS/WHIR setting; in characteristic two the ordinary derivative annihilates even coefficients, so the full Taylor (Hasse) coefficient list is the correct object and no derivative-based shortcut exists. The credited corpus contains evaluation, interpolation, and Frobenius results but no Taylor-shift expansion identity for coefficient lists; this proves the exact expansion, the synthetic-division quotient, the root factorization, and the zero-shift identity for arbitrary lists over any commutative characteristic-two ring.",
+  "prior_art": [
+    {
+      "reference": "https://en.wikipedia.org/wiki/Hasse_derivative",
+      "relationship": "Classical Taylor/Hasse coefficient theory. Background only; no Lean formalization over characteristic-two coefficient lists and no proof dependency."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-e-frobenius.json",
+      "relationship": "Credited: Frobenius map on the extension field E. Field-level Frobenius, not Taylor-shift coefficients of a general polynomial."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/671",
+      "relationship": "Open: exact subspace quotients and tower-trace image for WHIR subspace polynomials. Specific family; no general Taylor expansion identity."
+    }
+  ],
+  "research_direction": "Exact coefficient-list algebra for shifted evaluation points in characteristic two (out-of-domain evaluation).",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for Taylor shift, Hasse coefficients, synthetic division and shifted evaluation work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://en.wikipedia.org/wiki/Hasse_derivative",
+        "title": "Hasse derivative",
+        "authors": [
+          "Wikipedia contributors"
+        ],
+        "relationship": "Classical Taylor/Hasse coefficient background; not a proof dependency.",
+        "priority_evidence": "Classical polynomial algebra, long predating this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanpcs-taylor-shift-hasse-coefficients.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of TaylorShift.taylor_shift_laws; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formal statement and complete Lean proof of the Taylor-shift laws for characteristic-two coefficient lists."
+  },
+  "limitations": "Abstract commutative characteristic-two ring; coefficient lists are not normalized (trailing zeros are preserved by the length statement, and taylor 0 f = f holds on the nose). No claim about derivative formulas, which in characteristic two do not recover the Hasse coefficients."
+}
