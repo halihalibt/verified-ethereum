@@ -1,0 +1,46 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Walsh character orthogonality on the Boolean hypercube: multiplicativity, distinct-character orthogonality, normalization",
+  "claim": "For words as lists of bits and the Walsh character chi a x = (-1)^(parity of a AND x) valued in the integers: (1) multiplicativity in both arguments, chi a (x XOR y) = chi a x * chi a y and chi (a XOR b) x = chi a x * chi b x; (2) orthogonality: for distinct masks a, b of length n, the sum over all words x of length n of chi a x * chi b x is 0; (3) normalization: the sum over all length-n words of chi a x * chi a x is 2^n; (4) the trivial character sums to 2^n and every mask containing a true bit has character sum 0.",
+  "novelty": "Walsh characters are the Fourier basis of functions on the Boolean hypercube underlying multilinear-extension and sumcheck arguments. The credited corpus contains multilinear-extension evaluation results but no character orthogonality or normalization statement; this proves the exact orthogonality of distinct characters, multiplicativity under XOR in both arguments, and the 2^n normalization for arbitrary n, from scratch over bit lists.",
+  "prior_art": [
+    {
+      "reference": "https://en.wikipedia.org/wiki/Walsh_function",
+      "relationship": "Classical Walsh functions and character orthogonality on the hypercube. Background only; no Lean formalization and no proof dependency."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/867",
+      "relationship": "Open: WHIR query distinctness. Query sampling, not Fourier characters or orthogonality."
+    }
+  ],
+  "research_direction": "Fourier/Walsh character algebra on the Boolean hypercube underlying multilinear extensions and sumcheck.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for Walsh, Fourier, character and orthogonality work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://en.wikipedia.org/wiki/Walsh_function",
+        "title": "Walsh function",
+        "authors": [
+          "Wikipedia contributors"
+        ],
+        "relationship": "Classical background; not a proof dependency.",
+        "priority_evidence": "Classical Fourier analysis on the hypercube, long predating this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanpcs-walsh-character-orthogonality.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of Walsh.walsh_laws; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formal statement and complete Lean proof of Walsh character multiplicativity, orthogonality and normalization on the Boolean hypercube; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "Characters are integer-valued signs for bit-list words; no real/complex Fourier transform, Parseval identity for arbitrary functions, or multilinear-extension integration is claimed. Masks and words in the orthogonality statement have equal length n."
+}
