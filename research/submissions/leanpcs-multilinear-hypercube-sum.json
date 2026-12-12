@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Boolean hypercube sum of multilinear evaluation equals the table sum in characteristic two",
+  "claim": "Core-only Lean 4.36 formalization (imports []) over an arbitrary commutative characteristic-two ring, transcribing foldPairs and multilinearEval from leanVM Multilinear.lean (first coordinate the lowest bit). Main theorem HypercubeSum.multilinear_hypercube_sum proves that for a value table of length 2^n, the sum of its multilinear extension over all 2^n Boolean points equals the sum of the table entries. The proof goes through the affine form in the lowest-bit coordinate: evaluation is the even half's evaluation plus the coordinate times the slope table's evaluation (slope table = entrywise sum of even and odd halves), so summing over the two values of that coordinate cancels the even-half contribution in characteristic two and leaves the slope table's hypercube sum, which inductively is the table sum.",
+  "novelty": "The obstacle is that the hypercube sum is not a termwise identity: each table entry contributes to every Boolean point evaluation through the fold weights, and the cancellation that leaves exactly the table sum happens coordinate by coordinate. Formalizing it requires the explicit slope table for the lowest-bit coordinate, additivity and homogeneity of evaluation in the table, and a strengthened induction in which the slope table (not only the original table) is summed over the smaller hypercube.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-verifier-multilinear-soundness.json",
+      "relationship": "Credited: eqKernel specification, multilinearEval equivalence, linearity and interpolation. Does not state the Boolean hypercube sum identity."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/887",
+      "relationship": "Open: affine form in the lowest-bit coordinate with explicit slope table and independence criterion. The present result sums that affine form over the whole hypercube; the hypercube identity itself is not stated there."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-sumcheck-roundpoly-eval-identity.json",
+      "relationship": "Credited: sumcheck round polynomial evaluation identity. Round-polynomial level, not the table-level hypercube sum of the multilinear extension."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/ve-leanpcs-ood-multilinear-consistency.json",
+      "relationship": "Credited milestone: eqKernel/multilinear consistency and selector interpolation. No hypercube sum identity."
+    }
+  ],
+  "research_direction": "leanPCS multilinear evaluation: Boolean hypercube sums and the sumcheck table identity in characteristic two.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for hypercube sum, sumcheck table identity and multilinear summation work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e679/formal/Statement/Verifier/Multilinear.lean",
+        "title": "leanVM multilinear evaluation definitions",
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "relationship": "Defines foldPairs and multilinearEval transcribed here, field replaced by an abstract characteristic-two ring; the hypercube identity is proved here against those definitions.",
+        "priority_evidence": "Upstream leanVM commit b813e679, the pinned revision for this track."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-verifier-multilinear-soundness.json",
+        "title": "Credited multilinear soundness",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Closest credited multilinear work; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Credited record on the research branch before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanpcs-multilinear-hypercube-sum.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of HypercubeSum.multilinear_hypercube_sum; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the hypercube sum identity for foldPairs evaluation, designed the slope-table induction, proved it in core-only Lean 4.36.0 over an abstract characteristic-two ring, and screened credited and open prior art; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "The ring is abstract characteristic-two; no concrete GF(2^128) wire encoding, sumcheck transcript, or challenge sampling is modelled. Boolean points are enumerated explicitly as a list."
+}
