@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Linearized polynomials in characteristic two: additivity, Frobenius square, and exact composition coefficients",
+  "claim": "Core-only Lean 4.36 formalization (imports []) of linearized polynomials L(x) = sum_i c_i x^(2^i) over an arbitrary commutative characteristic-two ring, the class containing the subspace polynomials of WHIR-style additive domains, evaluated by the recursion linEval (c::cs) x = c*x + linEval cs (x*x). Main theorem LinearizedPoly.linearized_poly_laws proves for arbitrary coefficient lists: (1) additivity L(x+y) = L(x) + L(y), hence the kernel is closed under addition; (2) L(0) = 0; (3) the Frobenius square L(x)^2 is linearized with coefficient list 0 :: cs.map (fun c => c*c); (4) composition L_c(L_d(x)) is linearized with the explicit recursive coefficient list compCoeffs c d, built from coefficient scaling, coefficientwise addition with zero padding, and the Frobenius twist of the inner list.",
+  "novelty": "The obstacle is aligning the Frobenius recursion at three levels at once: additivity needs (x+y)^2 = x^2 + y^2 inside the tail call, the square law needs the coefficient twist to commute with the same recursion, and composition needs both plus coefficientwise addition and scaling laws, all over an abstract characteristic-two ring with no field or finiteness hypotheses. Prior subspace work treats the specific WHIR subspace polynomials and their quotient/trace laws; the general coefficient-level composition formula for arbitrary linearized polynomials is not stated there.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/671",
+      "relationship": "Open: exact subspace quotients and tower-trace image for the specific WHIR subspace polynomials W_i over GF(2^128). Specific family and field; no general linearized coefficient composition law over an abstract characteristic-two ring."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/whir-subspace-refinement.json",
+      "relationship": "Credited: Rust WHIR subspace helpers refine the pinned formal definitions. Implementation refinement, not additivity/composition laws of the linearized class."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-whir-reusable-novel-basis.json",
+      "relationship": "Credited: prefix reuse and exact size of novel-basis tables. Table size/reuse, not polynomial algebra."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-e-frobenius.json",
+      "relationship": "Credited: Frobenius map on the extension field E. Field-level Frobenius, not linearized-polynomial composition coefficients."
+    }
+  ],
+  "research_direction": "leanPCS additive domains: linearized (subspace) polynomial algebra in characteristic two.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for linearized polynomial, subspace polynomial, Frobenius and novel-basis work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/671",
+        "title": "Exact subspace quotients and tower-trace image for leanVM WHIR",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Closest subspace-polynomial work; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Open pull request on the verified-ethereum repository before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/whir-subspace-refinement.json",
+        "title": "Credited WHIR subspace refinement",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Anchors the subspace-polynomial setting in the pinned verifier; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Credited record on the research branch before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanpcs-linearized-polynomial-composition.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of LinearizedPoly.linearized_poly_laws; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the general linearized-polynomial coefficient laws, designed the Frobenius recursion and composition coefficient construction, proved them in core-only Lean 4.36.0 over an abstract characteristic-two ring, and screened credited and open prior art; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "The ring is abstract characteristic-two; no concrete GF(2^128) subspace basis, vanishing-polynomial root characterization, or WHIR verifier integration is modelled. Coefficient lists may have trailing zeros; no degree or root-count bound is claimed."
+}
