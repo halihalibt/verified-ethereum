@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Recursive aggregation tree budget: exactly L-1 internal proofs, exact byte total, and sharp height bound",
+  "claim": "Core-only Lean 4.36 formalization (imports []) of a binary recursive aggregation tree in the shape of the leanVM guest NodeRelation: leaves carry claims and every internal node carries one aggregate proof over its two children. Main theorem AggTreeBudget.aggregation_tree_budget proves for every such tree with L leaves: (1) the number of internal nodes is exactly L-1 and the total node count exactly 2L-1, independent of tree shape; (2) with internal proof size C bytes and leaf claim size s bytes the total size is exactly (L-1)*C + L*s; (3) the height h satisfies L <= 2^h; (4) the leaf-claim list has length exactly L; (5) all bounds are sharp, attained by the perfect tree of height h with 2^h leaves and 2^h-1 internal nodes.",
+  "novelty": "The budget is shape-independent, which is the point: an unbalanced aggregation schedule and a balanced one spend exactly the same number of internal proofs and bytes, and differ only in height, where the perfect tree is optimal. Prior aggregation work proves soundness, claim binding and dependency-row budgets; the internal-node/byte/height budget of the recursion tree itself is not stated there.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/eip8288-nested-aggregation-row-budget.json",
+      "relationship": "Credited: nested aggregation dependency row budget; root dependency set is shape-independent while total witness rows depend on shape. Dependency rows, not internal proof-node count, byte total, or height."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-aggregation-tree-deferred-claims.json",
+      "relationship": "Credited: deferred bytecode claims and child-proof verification over the pinned NodeRelation. Soundness, not node/byte budget."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-aggregation-tree-binds-root-claims-ethlib.json",
+      "relationship": "Credited: aggregation trees of any depth bind root claims. Claim binding, not budget counting."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-recursion-batching-sound-across-nodes.json",
+      "relationship": "Credited: batching soundness across K recursion nodes. Error bound, not exact node count or height."
+    }
+  ],
+  "research_direction": "leanVM recursive aggregation: exact proof-node, byte and height budgets of the aggregation tree.",
+  "provenance": {
+    "mode": "formalization",
+    "discovery_basis": "Screened credited submissions and open pull requests on the verified-ethereum research branch for aggregation tree, recursion budget and node-count work; closest items are distinguished in prior_art.",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/leanvm-aggregation-tree-deferred-claims.json",
+        "title": "Credited recursive aggregation tree deferred claims",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Anchors the NodeRelation aggregation-tree shape modelled here; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Credited record on the research branch before this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/verified-ethereum/blob/research/research/submissions/eip8288-nested-aggregation-row-budget.json",
+        "title": "Credited nested aggregation row budget",
+        "authors": [
+          "verified-ethereum contributors"
+        ],
+        "relationship": "Closest budget work; distinguished above. Not a proof dependency.",
+        "priority_evidence": "Credited record on the research branch before this submission."
+      }
+    ]
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-aggregation-tree-node-budget.json",
+    "reproduce": "Run pnp preflight PR_NUMBER --wait for the hosted 6-checker verification of AggTreeBudget.aggregation_tree_budget; the source is core-only Lean 4.36.0 with imports [] and also compiles standalone with lean."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the shape-independent internal-node and byte budget with the sharp height bound, designed the tree model and perfect-tree sharpness construction, proved them in core-only Lean 4.36.0, and screened credited and open prior art; AI-assisted Lean authoring and verification."
+  },
+  "limitations": "Binary aggregation only; a node batching more than two children is modelled by binary refinement. Proof and claim byte sizes are uniform parameters C and s; no concrete statement serialization or verifier cost is modelled."
+}
