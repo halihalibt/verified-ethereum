@@ -1,0 +1,91 @@
+{
+ "submission": {
+  "schema_version": 3,
+  "problem": "keccak-proving",
+  "kind": "lemma",
+  "title": "Five single-port banks for 24 Keccak witness rounds need 400 read beats, or 440 with peak below five",
+  "claim": "A physical lane u starts with label u. In round r from 0 through 23, read the five theta columns under labels pi^r(u), then the five pre-chi rows under pi^(r+1)(u). Here pi(x,y) = (y,2x+3y) modulo five. Each physical lane is assigned permanently to one of five single-port banks. A group occupies as many beats as its maximum bank load. Groups run serially. For natural peak and total budgets p,t there exists a static assignment meeting both iff (p >= 5 and t >= 400) or (p >= 2 and t >= 440). This covers all assignments including unbalanced ones. Mapping by x attains 400 with peak five. Mapping by y+x*x modulo five attains 440 with peak two.",
+  "novelty": "The obstruction comes from repeated co-reads. Over the actual 240 requests each distinct pair of physical lanes occurs together eight times and each lane occurs 48 times. A bank with n lanes therefore contributes 8n^2+40n to the sum of squared request loads. The total is at least 2000. For a five-lane group of maximum load m the square sum is at most 5m, tightening to 4m+1 when m<5. These bounds force both thresholds and exclude peak one. The two short assignments meet the bounds. The argument avoids a search over 5^25 layouts.",
+  "prior_art": [
+   {
+    "reference": "leanVM daa959283d51d0c63bb85b475db02f271df5ba84, crates/stable_prover/keccak_gkr/src/witness.rs lines 15-16, 119, 126-177 and crates/keccak256/src/positions.rs lines 25-42",
+    "relationship": "The position code reads five lanes per column for theta. The witness exposes the pre-chi rows and processes 24 rounds with keep enabled. These groups motivate the address trace."
+   },
+   {
+    "reference": "https://keccak.team/files/Keccak-implementation-3.2.pdf",
+    "relationship": "Section 2.5 documents in-place maps across rounds. We fix the map to the forward pi label update and optimize physical read service under that restriction."
+   },
+   {
+    "reference": "https://doi.org/10.1007/978-3-642-23141-4_4",
+    "relationship": "Shared-memory bank conflicts in Keccak have been studied on GPUs. We treat a fully specified five-bank trace with both peak and total constraints."
+   },
+   {
+    "reference": "keccak-proving #584, #668, #669 and #833",
+    "relationship": "Those shared banks encode information for decoders with side information. Our banks are physical storage partitions, each with a single read port."
+   },
+   {
+    "reference": "keccak-proving #648, #1006, #1121, #1127 and #1123",
+    "relationship": "These price or describe permutation cycles, swaps or GKR field-table traffic. We prove the pair multiplicities from the coordinate update and use them for a read scheduling lower bound."
+   }
+  ],
+  "research_direction": "Static bank layouts for the column and row reads of a bit-sliced Keccak-f[1600] witness",
+  "provenance": {
+   "mode": "discovery",
+   "sources": [
+    {
+     "reference": "https://csrc.nist.gov/pubs/fips/202/final",
+     "title": "FIPS 202, sections 3.2 and 3.3",
+     "authors": [
+      "National Institute of Standards and Technology"
+     ],
+     "relationship": "Provides the Keccak-f[1600] geometry. We iterate the forward pi map on labels, reading columns before the relabeling and rows after it.",
+     "priority_evidence": "The August 2015 standard predates this resource model."
+    },
+    {
+     "reference": "https://keccak.team/files/Keccak-implementation-3.2.pdf",
+     "title": "Keccak implementation overview v3.2, sections 2.4 and 2.5",
+     "authors": [
+      "Guido Bertoni",
+      "Joan Daemen",
+      "Michaël Peeters",
+      "Gilles Van Assche",
+      "Ronny Van Keer"
+     ],
+     "relationship": "Explains round-dependent address maps for plane processing. We specify one particular forward relabeling and optimize static bank assignment over all 240 requests it induces.",
+     "priority_evidence": "The 2012 overview documents plane scheduling and in-place storage before this proof."
+    },
+    {
+     "reference": "https://doi.org/10.1007/978-3-642-23141-4_4",
+     "title": "GPU Implementation of the Keccak Hash Function Family",
+     "authors": [
+      "Pierre-Louis Cayrel",
+      "Gerhard Hoffmann",
+      "Michael Schneider"
+     ],
+     "relationship": "Discusses shared-memory bank conflicts in Keccak. Our five single-port banks and group service rule are an explicit abstract witness model.",
+     "priority_evidence": "The 2011 publication establishes prior use of bank-conflict analysis for Keccak."
+    }
+   ],
+   "discovery_basis": "Counted which physical lane pairs share read requests, then compared column and quadratic bank assignments. The proof uses this count for arbitrary assignments. Checked the research brief, its pinned witness and position code, credited submissions, open PR titles and descriptions, selected submission diffs and implementation literature. The novelty claim is limited to this exact model in that search. No credited code or theorem is imported."
+  },
+  "limitations": "A beat lets each bank return one lane item at the selected granularity. Only these 240 gather requests are charged. This is a proposed schedule for the witness geometry. The result does not model dynamic bank assignment, replicated data, group overlap, row caching, writes, rho movement within a lane, arithmetic, commitments or actual Rust timing. It proves no end-to-end prover speedup or security bound.",
+  "evidence": {
+   "kind": "formal",
+   "artifact_path": "research/artifacts/keccak-five-bank-reads.json",
+   "reproduce": "Run pnp check research/submissions/keccak-five-bank-reads.json --lean with the pinned v7 tools. For a local core check, compile the enclosed source after import Init under Lean 4.36.0 and inspect #print axioms fiveBankBudget."
+  },
+  "dependencies": [],
+  "attribution": {
+   "wallet": "0x0000000000000000000000000000000000000000",
+   "contributions": "CI smoke-test bundle.",
+   "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  }
+ },
+ "artifact": {
+  "version": 2,
+  "imports": [],
+  "source": "abbrev F := Fin 5\nabbrev Lane := F × F\n\ndef keys : List F := List.finRange 5\ndef lanes : List Lane := keys.flatMap fun x => keys.map fun y => (x,y)\ndef pi (p : Lane) : Lane := (p.2, 2*p.1 + 3*p.2)\ndef delta (x y : F) : Nat := if x = y then 1 else 0\n\n-- Physical p has logical coordinates pi^r(p) at the start of round r.\n-- Each request is its membership indicator on physical lanes.\n-- Read theta columns before pi, then the five rows after pi.\ndef reads : List (Lane → Nat) :=\n  (List.range 24).flatMap fun r =>\n    (keys.map fun k p => delta (Nat.repeat pi r p).1 k) ++\n    (keys.map fun k p => delta (Nat.repeat pi (r+1) p).2 k)\n\ndef S {α : Type} (xs : List α) (f : α → Nat) := (xs.map f).sum\ndef load (bank : Lane → F) (g : Lane → Nat) (k : F) :=\n  S lanes fun p => g p * delta (bank p) k\n-- Independent single-port banks, with no overlap between requests.\ndef beats (bank : Lane → F) (g : Lane → Nat) :=\n  (keys.map (load bank g)).foldl max 0\n\ndef fits (peak total : Nat) (bank : Lane → F) : Prop :=\n  (∀ g ∈ reads, beats bank g ≤ peak) ∧ S reads (beats bank) ≤ total\n\nset_option maxRecDepth 4096\n\n-- Every distinct pair meets eight times. A lane occurs 48 times.\ntheorem incidence : ∀ x y z t : F,\n    S reads (fun g => g (x,y) * g (z,t)) =\n      8 + (if (x,y) = (z,t) then 40 else 0) := by decide +kernel\n\ntheorem counts : (reads.map (fun g => S lanes g)).all (· == 5) = true := by decide +kernel\n\n-- Column banking minimizes total beats. Parabolic banking cuts the peak.\ntheorem highs : S reads (beats Prod.fst) = 400 ∧\n    (reads.map (beats Prod.fst)).all (· ≤ 5) = true := by decide +kernel\ntheorem lows : S reads (beats fun p => p.2 + p.1*p.1) = 440 ∧\n    (reads.map (beats fun p => p.2 + p.1*p.1)).all (· ≤ 2) = true := by decide +kernel\n\ndef sq (n : Nat) := n*n\ntheorem integerSq (n : Nat) : 9*n ≤ sq n + 20 := by\n  by_cases h : 9 ≤ n\n  · exact Nat.le_trans (Nat.mul_le_mul_right n h) (Nat.le_add_right _ _)\n  · have t : ∀ i : Fin 9, 9*i.val ≤ sq i.val + 20 := by decide\n    exact t ⟨n,by omega⟩\n\n-- A five-lane request has square load at most 5m, or 4m+1 if m < 5.\ndef top (f : F → Nat) := (keys.map f).foldl max 0\ntheorem localEnergy (f : F → Nat) (h : S keys f = 5) :\n    S keys (fun k => sq (f k)) ≤ 5*top f ∧\n    (top f < 5 → S keys (fun k => sq (f k)) ≤ 4*top f + 1) := by\n  have t : ∀ a b c d e : Fin 6, a.val+b.val+c.val+d.val+e.val = 5 →\n      let m := max (max (max (max (max 0 a.val) b.val) c.val) d.val) e.val\n      let z := sq a.val+sq b.val+sq c.val+sq d.val+sq e.val\n      z ≤ 5*m ∧ (m < 5 → z ≤ 4*m+1) := by decide +kernel\n  have sum5 (g : F → Nat) : S keys g = g 0+g 1+g 2+g 3+g 4 := by\n    change g 0+(g 1+(g 2+(g 3+(g 4+0)))) = _\n    omega\n  rw [sum5] at h ⊢\n  exact t ⟨f 0,by omega⟩ ⟨f 1,by omega⟩ ⟨f 2,by omega⟩ ⟨f 3,by omega⟩ ⟨f 4,by omega⟩ h\n\nvariable {α β : Type}\n\ntheorem extS {l : List α} {f h : α → Nat} (e : ∀ x, f x = h x) :\n    S l f = S l h := by rw [funext e]\n\ntheorem addS (xs : List α) (f g : α → Nat) :\n    S xs (fun p => f p + g p) = S xs f + S xs g := by\n  induction xs with\n  | nil => rfl\n  | cons a xs ih => simp only [S, List.map_cons, List.sum_cons] at *; omega\n\ntheorem factor (xs : List α) (f : α → Nat) (c : Nat) :\n    S xs (fun p => c*f p) = c*S xs f := by\n  induction xs with\n  | nil => simp [S]\n  | cons a xs ih => simp only [S, List.map_cons, List.sum_cons, Nat.mul_add] at *; rw [ih]\n\ntheorem right (xs : List α) (f : α → Nat) (c : Nat) :\n    S xs (fun p => f p*c) = S xs f*c := by\n  simp only [Nat.mul_comm _ c, factor]\n\ntheorem swapS (xs : List α) (ys : List β) (f : α → β → Nat) :\n    S xs (fun x => S ys (f x)) = S ys (fun y => S xs fun x => f x y) := by\n  induction xs with\n  | nil => simp [S, List.map_const', List.sum_replicate_nat]\n  | cons a xs ih =>\n    have cons (u : α → Nat) : S (a::xs) u = u a + S xs u := rfl\n    simp only [cons, ih, addS]\n\ntheorem expand (f g : Lane → Nat) :\n    sq (S lanes fun p => g p * f p) =\n    S lanes (fun p => S lanes fun q => (g p*g q)*(f p*f q)) := by\n  unfold sq\n  rw [← right]\n  apply extS; intro p\n  rw [← factor]\n  apply extS; intro q\n  exact Nat.mul_mul_mul_comm _ _ _ _\n\ndef diag (p q : Lane) := if p = q then 40 else 0\n\n-- For one bank with n lanes, the sum of squared loads is 8n^2 + 40n.\ntheorem energy (f : Lane → Nat) (bit : ∀ p, f p * f p = f p)\n    (inc : ∀ p q : Lane, S reads (fun g => g p * g q) = 8 + diag p q) :\n    S reads (fun g => sq (S lanes fun p => g p*f p)) =\n    8*sq (S lanes f) + 40*S lanes f := by\n  have diagonal (p q : Lane) : (8+diag p q)*(f p*f q) =\n      8*(f p*f q) + diag p q*f p := by\n    by_cases e : p = q <;> simp [diag, e, bit] <;> omega\n  have unit (p : Lane) : S lanes (diag p) = 40 := by\n    have h : ∀ x y : F, S lanes (diag (x,y)) = 40 := by decide +kernel\n    exact h p.1 p.2\n  simp only [expand]\n  rw [swapS]\n  calc\n    _ = S lanes (fun p => S lanes fun q => 8*(f p*f q) + diag p q*f p) := by\n      apply extS; intro p\n      rw [swapS]\n      apply extS; intro q\n      rw [right, inc, diagonal]\n    _ = _ := by simp only [addS, factor, right, unit, sq]\n\ntheorem sumLoads (b : Lane → F) (g : Lane → Nat) : S keys (load b g) = S lanes g := by\n  unfold load\n  rw [swapS]\n  apply extS; intro p\n  rw [factor]\n  have h : ∀ x : F, S keys (delta x) = 1 := by decide\n  rw [h, Nat.mul_one]\n\n-- Sum over banks, allowing arbitrary populations adding to 25.\ntheorem globalEnergy (b : Lane → F)\n    (inc : ∀ p q : Lane, S reads (fun g => g p * g q) = 8 + diag p q)\n    (isq : ∀ n, 9*n ≤ sq n + 20) :\n    2000 ≤ S reads (fun g => S keys fun k => sq (load b g k)) := by\n  let pop := fun k => S lanes fun p => delta (b p) k\n  have total : S keys pop = 25 := by\n    have h := sumLoads b (fun _ => 1)\n    unfold load at h\n    simp only [Nat.one_mul] at h\n    exact h\n  have low (xs : List F) :\n      9*S xs pop ≤ S xs (fun k => sq (pop k)) + 20*xs.length := by\n    induction xs with\n    | nil => simp [S]\n    | cons k xs ih =>\n      have u := isq (pop k)\n      simp only [S, List.map_cons, List.sum_cons, List.length_cons] at *\n      omega\n  have v := low keys\n  have len : keys.length = 5 := rfl\n  rw [total, len] at v\n  rw [swapS]\n  have pair (k : F) : S reads (fun g => sq (load b g k)) = 8*sq (pop k) + 40*pop k := by\n    exact energy (fun p => delta (b p) k) (fun p => by simp [delta]; split <;> decide) inc\n  simp only [pair, addS, factor, total]\n  omega\n\ndef weight (b : Lane → F) (g : Lane → Nat) := S keys fun k => sq (load b g k)\n\ntheorem aggregate (b : Lane → F) (p : Nat) (xs : List (Lane → Nat))\n    (cap : ∀ g ∈ xs, beats b g ≤ p)\n    (loc : ∀ g ∈ xs, weight b g ≤ 5 * beats b g ∧\n          (beats b g < 5 → weight b g ≤ 4 * beats b g + 1)) :\n    S xs (beats b) ≤ xs.length*p ∧ S xs (weight b) ≤ 5*S xs (beats b) ∧\n    (p < 5 → S xs (weight b) ≤ 4*S xs (beats b) + xs.length) := by\n  induction xs with\n  | nil => simp [S]\n  | cons g l ih =>\n    have h := ih (fun x m => cap x (List.mem_cons_of_mem _ m))\n      (fun x m => loc x (List.mem_cons_of_mem _ m))\n    have u := cap g List.mem_cons_self\n    have v := loc g List.mem_cons_self\n    simp only [S,List.map_cons,List.sum_cons,List.length_cons,Nat.succ_mul] at h ⊢\n    omega\n\n\ntheorem upper (b : Lane → F) (m n p t : Nat)\n    (h : S reads (beats b) = n ∧ (reads.map (beats b)).all (· ≤ m) = true)\n    (hp : m ≤ p) (ht : n ≤ t) : ∃ bank, fits p t bank := by\n  refine ⟨b, fun g e => ?_, Nat.le_trans (Nat.le_of_eq h.1) ht⟩\n  have v := List.all_eq_true.mp h.2 _ (List.mem_map.mpr ⟨g,e,rfl⟩)\n  exact Nat.le_trans (of_decide_eq_true v) hp\n\ntheorem fiveBankBudget (p t : Nat) :\n    (∃ bank, fits p t bank) ↔\n      (5 ≤ p ∧ 400 ≤ t) ∨ (2 ≤ p ∧ 440 ≤ t) := by\n  constructor\n  · rintro ⟨b,h⟩\n    have mass (g) (m : g ∈ reads) : S lanes g = 5 := by\n      have z := List.all_eq_true.mp counts _ (List.mem_map.mpr ⟨g,m,rfl⟩)\n      exact eq_of_beq z\n    have lo := globalEnergy b\n      (fun x y => incidence x.1 x.2 y.1 y.2) integerSq\n    have v := aggregate b p reads h.1 (fun g m =>\n      localEnergy (load b g) ((sumLoads b g).trans (mass g m)))\n    have size : reads.length = 240 := by decide +kernel\n    rw [size] at v\n    change 2000 ≤ S reads (weight b) at lo\n    have := h.2\n    omega\n  · rintro (⟨hp,ht⟩|⟨hp,ht⟩)\n    · exact upper Prod.fst 5 400 p t highs hp ht\n    · exact upper (fun x => x.2+x.1*x.1) 2 440 p t lows hp ht\n",
+  "theorem": "fiveBankBudget",
+  "dependencies": []
+ }
+}

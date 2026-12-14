@@ -1,0 +1,53 @@
+name: lean-preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: Bundle JSON path in this repo
+        required: false
+        default: ci/bundle.json
+  push:
+    branches: [ci/lean-preflight]
+    paths:
+      - ".github/workflows/lean-preflight.yml"
+      - "ci/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Cache Lean toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-lean-4.36.0-${{ runner.os }}
+
+      - name: Install Lean 4.36.0
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Lean version
+        run: lean --version && lake --version
+
+      - name: Preflight check (canonical / leanexport / proof nodes)
+        env:
+          BUNDLE: ${{ inputs.bundle || 'ci/bundle.json' }}
+        run: |
+          unset GITHUB_TOKEN GH_TOKEN
+          time python3 ci/lean_preflight.py check "$BUNDLE" --project ci --explain
