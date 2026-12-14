@@ -1,0 +1,128 @@
+name: claim-gate-light
+
+# Optional offload of the LIGHT claim-gate checks to Actions when local CPU
+# is busy. Heavy EthLib compilation (authoritative intake probe, EthLib
+# bundle check, novelty --verify) stays local; this workflow never sees
+# credentials and its result is advisory until the local gate re-runs.
+# Only dispatch bundles that are already public (open PR): this fork is
+# public, so an unpublished bundle pushed here would leak the topic.
+
+on:
+  # push trigger only registers the workflow on this non-default branch;
+  # the job itself runs solely on workflow_dispatch (see job if).
+  push:
+    branches: [ci/lean-preflight]
+    paths:
+      - ".github/workflows/claim-gate-light.yml"
+      - "ci/gate/**"
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: Bundle JSON path in this repo
+        required: false
+        default: ci/gate-bundle.json
+      track:
+        description: Track (blu|ver|sig|keccak|theory)
+        required: true
+        default: keccak
+      pr:
+        description: Own PR number to exclude in merit (optional)
+        required: false
+        default: ""
+      run_check:
+        description: Run core-only check compile (auto-skipped for EthLib imports)
+        required: false
+        default: "true"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claim-gate-light-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  light-gate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Cache Lean toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-lean-4.36.0-${{ runner.os }}
+
+      - name: Install Lean 4.36.0
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Light gate (intake fast / hosted / checker / core check / merit if corpus)
+        env:
+          BUNDLE: ${{ inputs.bundle }}
+          TRACK: ${{ inputs.track }}
+          PR: ${{ inputs.pr }}
+          RUN_CHECK: ${{ inputs.run_check }}
+        run: |
+          unset GITHUB_TOKEN GH_TOKEN
+          set +e
+          fail=0
+          summary() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; echo "$1"; }
+          summary "## claim-gate-light track=$TRACK bundle=$BUNDLE"
+          summary "Advisory offload only: authoritative intake (EthLib project), EthLib bundle check and novelty --verify stay local; re-run local claim-gate.sh before claim."
+
+          echo "== intake fast check (root traces to non-std upstream) =="
+          python3 ci/gate/intake_check.py "$BUNDLE"; rc=$?
+          summary "- intake-fast: rc=$rc"
+          [ $rc -ne 0 ] && fail=1
+
+          echo "== hosted =="
+          LINT="--no-ethlib-lint"; [ "$TRACK" = "blu" ] && LINT=""
+          python3 ci/gate/lean_preflight.py hosted "$BUNDLE" $LINT; rc=$?
+          summary "- hosted: rc=$rc (2=PARTIAL base unverified, verify locally)"
+          if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then fail=1; fi
+
+          echo "== checker (advisory, judge HIGH with volume) =="
+          python3 ci/gate/lean_preflight.py checker "$BUNDLE"; rc=$?
+          summary "- checker: rc=$rc"
+
+          echo "== check (core-only compile; EthLib imports stay local) =="
+          HEAVY=$(python3 - "$BUNDLE" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1])); a=d.get("artifact",d)
+          heavy=("EthLib","VCVio","QuantumFoundations","PolyFun","PnpTrunk")
+          print("yes" if any(str(i).startswith(heavy) for i in a.get("imports",[])) else "no")
+          PY
+          )
+          if [ "$RUN_CHECK" != "true" ]; then
+            summary "- check: skipped (run_check=false)"
+          elif [ "$HEAVY" = "yes" ]; then
+            summary "- check: skipped (EthLib/upstream imports, heavy compile stays local)"
+          else
+            time python3 ci/gate/lean_preflight.py check "$BUNDLE" --project ci --explain; rc=$?
+            summary "- check: rc=$rc"
+            [ $rc -ne 0 ] && fail=1
+          fi
+
+          echo "== merit (only if ci/corpus.json present) =="
+          if [ -f ci/corpus.json ]; then
+            EXCL=""; [ -n "$PR" ] && EXCL="--exclude-pr $PR"
+            python3 ci/gate/lean_preflight.py merit "$BUNDLE" --corpus ci/corpus.json $EXCL --fail-on-high --top 5; rc=$?
+            summary "- merit: rc=$rc (2=PARTIAL corpus, manual nearest review)"
+            if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then fail=1; fi
+          else
+            summary "- merit: skipped (no ci/corpus.json; runs local)"
+          fi
+
+          if [ $fail -ne 0 ]; then
+            summary "**LIGHT GATE FAIL** (local gate would also fail; fix/demote)"
+            exit 1
+          fi
+          summary "**LIGHT GATE PASS** (advisory; local full gate still required before claim)"
