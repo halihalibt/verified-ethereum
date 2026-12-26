@@ -1,0 +1,80 @@
+{
+  "attribution": {
+    "contributions": "Original proof. Formalized the memory-destination layer credited #4174 explicitly leaves unclassified (its limitations cover the pinned register forms of ADC/SBB only and do not classify memory-destination load/store effects): ADC/SBB with a memory destination at Operation.interp level for register and memory sources, with source read before destination read, read-access gates in that order, nonmem_load escapes for source and destination, the destination-escape continuation recomputing the store address from the unchanged registers and carrying the updated status into the store gate and nonmem_store escape, mapped read-modify-write successors, a two-step ADC carry chain, with the from_result status carried in every successor and escape. no macro/syntax declarations.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xCD9EF000DfB722CB541477c578F1E854F1d35a4E"
+  },
+  "claim": "At Kraken 6930e39c, for every width, label environment, address size, destination address expression, source form, position, state and continuations, in 9 clauses: (1) Mapped RMW: ADC/SBB with memory destination and register or memory source reads the source first, then passes require_read_access at the destination window, loads it, computes the carry/borrow result and from_result status, then passes require_write_access at the same window and stores the result with storeInt, registers and direction flag unchanged. (2) Escapes: an unmapped memory source escapes as nonmem_load before any destination access, its continuation performing the destination RMW on the updated memory; an unmapped destination escapes as nonmem_load after the source read, its continuation passing the write gate at the same window and either storing into the updated memory or escaping as nonmem_store carrying the updated status. (3) Same-address aliasing is the memory-source clause at srcA = dst: the same window is read twice (two read gates) and the carry/borrow result stored over it. (4) Chain: two mapped memory-destination ADC steps compose with the first status carry feeding the second, storing both windows in order. Consequence: the consumer contract for every x86-64 multi-precision carry/borrow step into memory is exact, including gate order, what escapes when each window is unmapped, and which value survives same-address aliasing.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/kraken-x64-adc-sbb-memory-destination-frontier.json",
+    "kind": "formal",
+    "reproduce": "Use the imports in the version 2 artifact under the pinned Lean 4.36.0 policy. Check Contribution.result; clauses unfold Operation.interp ADC/SBB arms, Operand/RegOrMem interp and MachineData.load/store/set and rewrite the loadInt hypotheses. Compiled locally against the pinned Bridge project (Kraken.X64.Semantics import), exit 0."
+  },
+  "kind": "lemma",
+  "limitations": "Memory-destination ADC/SBB layer for register and memory sources only (immediate source form not restated): register-destination flag frontier is credited #4174 and not restated, scalar load/store substrate is credited #4636, ADCX/ADOX flag isolation is credited #3326, and instruction encoding/decoding acceptance (which ADC/SBB memory forms encodings admit) is not classified. Mapped means Mem.loadInt at the window is some; which addresses a deployment grants access to is the require_read_access/require_write_access gate, not decided here, and what an external nonmem handler returns is outside the model. The sequential source-then-destination read order is Kraken's model, not a claim about hardware transaction ordering on device memory. No claim about a specific deployed ELF or full-program execution.",
+  "novelty": "Topic three questions. (i) Strongest precedent: credited #4174 proves the ADC/SBB carry-chain flag frontier for register destinations and its limitations explicitly state memory-destination load/store effects are not classified; credited #4636 is the scalar load/store substrate with no instruction consuming it. (ii) Independent addition: the composed memory-destination read-modify-write frontier for register and memory sources, source-before-destination read order, gate order, source/destination/store escape shapes with updated status carried into the store escape, two-step ADC carry chain composition, all in the statement. (iii) Downstream user: ELF/program verification audit of multi-precision addition/subtraction limb steps into memory in proved x86-64 code, deciding the stored limb, the next carry, and what escapes on an unmapped window. Novelty capped at 3 for the register-form and load/store neighbours.",
+  "prior_art": [
+    {
+      "reference": "verified-ethereum #4174",
+      "relationship": "Credited Kraken x86-64 ADC/SBB carry-chain exact frontier for register destinations. Its limitations explicitly leave memory-destination load/store effects unclassified; this piece formalizes that layer."
+    },
+    {
+      "reference": "verified-ethereum #4636",
+      "relationship": "Credited Kraken x86-64 scalar load/store exact frontier: mapped iff, nonmem escape, roundtrip and frame for MachineData.load/store alone. No instruction-level RMW composition, gate order or aliasing."
+    },
+    {
+      "reference": "verified-ethereum #3326",
+      "relationship": "Credited ADCX/ADOX exact flag-isolation frontier, register source only; memory-source effect path not separately characterized and no memory destination."
+    },
+    {
+      "reference": "verified-ethereum #4163",
+      "relationship": "Credited AArch64 ADC/ADCS/SBC/SBCS carry-chain frontier. Different architecture and register forms; no x86-64 memory destination."
+    },
+    {
+      "reference": "verified-ethereum #4544",
+      "relationship": "Credited parser acceptance of memory destination for paddd/vpaddd, unencodable AVX forms read-modify-write memory. Parser layer and AVX operations, not ADC/SBB semantics."
+    },
+    {
+      "reference": "Kraken Kraken/X64/Semantics.lean and Kraken/X64/Syntax.lean at the Policy v7 pin",
+      "relationship": "The pinned definitions: Operation.interp ADC/SBB arms, Operand/RegOrMem interp, MachineData.load/store/set, AddrExpr.interp, require_access."
+    }
+  ],
+  "problem": "verified-ethereum",
+  "provenance": {
+    "discovery_basis": "Read the limitations of credited #4174, which explicitly leave memory-destination load/store effects for ADC/SBB unclassified, and the pinned Kraken x86-64 semantics source; searched credited, open and closed work (GitHub search adc sbb memory, x86-64 carry chain memory, read modify write adc, plus funnel conclusion phrases for multi-byte copies, VerifierProgram run-bind, ADDS/CCMN flags, openingBytes dependence, K automorphisms, capDepthOf, assemble limits, keccakSlotRow window, Int.toBytes codec, 2026-12-26) plus the local corpus (credited 1065/open 604, fetched 2026-12-24): no duplicate memory-destination ADC/SBB frontier; nearest are #4174 register form, #4636 load/store substrate, #3326 ADCX/ADOX, #4163 AArch64 carry chain, #4544 parser memory-destination AVX. Candidate funnel also rejected merged #5008, closed #4974/#1374, closed #4136/#4565, closed #2496/#4605, open #4887, open #5133 and open #5698 adjacencies. No external proof was used.",
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "Kraken contributors"
+        ],
+        "priority_evidence": "Pinned Kraken commit 6930e39c710ac5e5307612e985f97520858023ab is the Kraken pin in the current Policy v7 objective; Kraken.X64.Semantics built and checked locally with Lean 4.36.0.",
+        "reference": "https://github.com/kevaundray/kraken/blob/6930e39c710ac5e5307612e985f97520858023ab/Kraken/X64/Semantics.lean",
+        "relationship": "Operation.interp ADC/SBB arms, Operand/RegOrMem interp, MachineData.load/store/set and require_access imported directly; code and license remain upstream's.",
+        "title": "Kraken x86-64 semantics (pinned 6930e39c)"
+      },
+      {
+        "authors": [
+          "Kraken contributors"
+        ],
+        "priority_evidence": "Same pinned Kraken commit; Operation, Dst/Operand and AddrExpr syntax are the destination and source forms classified.",
+        "reference": "https://github.com/kevaundray/kraken/blob/6930e39c710ac5e5307612e985f97520858023ab/Kraken/X64/Syntax.lean",
+        "relationship": "Operation and addressing syntax definitions imported via Semantics; code and license remain upstream's.",
+        "title": "Kraken x86-64 syntax (pinned 6930e39c)"
+      },
+      {
+        "authors": [
+          "Kraken contributors"
+        ],
+        "priority_evidence": "Same pinned Kraken commit; Mem.loadInt/storeInt are the window mappedness and store operations used.",
+        "reference": "https://github.com/kevaundray/kraken/blob/6930e39c710ac5e5307612e985f97520858023ab/Kraken/Mem.lean",
+        "relationship": "Memory window definitions imported via Semantics; code and license remain upstream's.",
+        "title": "Kraken memory model (pinned 6930e39c)"
+      }
+    ]
+  },
+  "research_direction": "Kraken x86-64 ADC/SBB memory destination: RMW gates, escapes, aliasing, chains",
+  "schema_version": 3,
+  "title": "Kraken x86-64 ADC/SBB memory destination: RMW gates, escapes, flags (formal)"
+}
